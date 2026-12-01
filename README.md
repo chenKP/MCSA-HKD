@@ -18,7 +18,7 @@ KD, DKD, DIST, OFA, BKD, FitNet, CRD, RKD, Correlation, and supervised training 
 
 ## Student checkpoints
 
-All checkpoints contain a **plain student `state_dict`**: model parameters and required buffers, including BatchNorm running statistics. Optimizer state, training arguments, epoch, metric, architecture metadata, and the unused non-EMA branch have been removed. Model descriptions and reported accuracy are provided separately in [`weights/manifest.json`](weights/manifest.json).
+All checkpoints contain a **plain student `state_dict`**: model parameters and required buffers, including BatchNorm running statistics. Optimizer state, training arguments, epoch, metric, architecture metadata, and the unused non-EMA branch have been removed.
 
 | Teacher | Student / timm model name | CIFAR-100 Top-1 (%) | Weights |
 |---|---|---:|---|
@@ -28,15 +28,12 @@ All checkpoints contain a **plain student `state_dict`**: model parameters and r
 | Swin-T | ResMLP-S12 / `resmlp_12_224` | 82.69 | [checkpoint](weights/mcsa_hkd_cifar100_swin_t_to_resmlp_s12_top1_82.69.pth) |
 | ConvNeXt-T | ResMLP-S12 / `resmlp_12_224` | 84.18 | [checkpoint](weights/mcsa_hkd_cifar100_convnext_t_to_resmlp_s12_top1_84.18.pth) |
 
-The DeiT-T file already contains the selected EMA parameters; load it in exactly the same way as the other files. All five students have a 100-class classification head. The table reports the metrics recorded in the original checkpoints; packaging did not rerun CIFAR-100 evaluation.
-
 ## Installation and checkpoint loading
 
 The checkpoint loading checks were run with Python 3.12, PyTorch 2.6.0 (CPU), torchvision 0.21.0, and timm 1.0.12.
 
 ```bash
 python -m pip install -r requirements-inference.txt
-python check_weights.py
 ```
 
 ```python
@@ -55,11 +52,9 @@ model.eval()
 
 Use the model name from the table for each checkpoint. Images must be preprocessed using the corresponding model's input size and normalization; the released models use 224 × 224 inputs. A random-input check confirms loading and forward execution, not dataset accuracy.
 
-The export checks verified exact equality of all retained tensors, successful strict loading with no missing or unexpected keys, and identical logits before and after export. See [`weight_validation.json`](weight_validation.json).
-
 ## Training configurations
 
-`configs/cifar/` contains only the 12 MCSA-HKD CIFAR-100 training configurations. Their distiller identifier is `mcsa_hkd`; filenames and experiment names use **MCSA-HKD**. General training hyperparameters follow the corresponding BatchProto teacher-student configurations, with portable `data/` and `teachers/` paths. All combinations use batch size 128 and 300 epochs. CNN students use SGD (learning rate 0.05, weight decay 0.0005, 3 warmup epochs), with Mixup, CutMix, and model EMA disabled. MLP and Transformer students use AdamW (learning rate 0.0005, weight decay 0.05, 5 warmup epochs), Mixup 0.8, CutMix 1.0, and model EMA decay 0.99996. MCSA-HKD-specific parameters are retained, with `proto_momentum: 0.9` in every configuration.
+`configs/cifar/` contains only the 12 MCSA-HKD CIFAR-100 training configurations. Their distiller identifier is `mcsa_hkd`; filenames and experiment names use **MCSA-HKD**.
 
 | Teacher | Students |
 |---|---|
@@ -68,7 +63,42 @@ The export checks verified exact equality of all retained tensors, successful st
 | Mixer-B/16 | ResNet-18, MobileNetV2, DeiT-T, Swin-P |
 | ConvNeXt-T | DeiT-T, Swin-P, ResMLP-S12 |
 
-The main MCSA-HKD implementation remains withheld until paper acceptance. These configurations document the training settings; invoking `mcsa_hkd` currently raises `NotImplementedError`. The released student checkpoints can be loaded independently. Baseline implementations remain available, but their CIFAR-100 configuration files are not included.
+## Training command examples (full release)
+
+Install the training dependencies and prepare CIFAR-100 and the corresponding pretrained teacher checkpoints. Run the following commands from the repository root, replacing the dataset and teacher paths with your local paths. These examples are for the complete training release announced above.
+
+```bash
+python -m pip install -r requirements-train.txt
+```
+
+**CNN student: Swin-T → ResNet-18**
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python train.py \
+  --config configs/cifar/cifar100_SwinT--resnet18_MCSA-HKD.yaml \
+  --data-dir /path/to/cifar100 \
+  --teacher-pretrained /path/to/teachers/swin_tiny_patch4_window7_224_cifar100.pth
+```
+
+**MLP student: ConvNeXt-T → ResMLP-S12**
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python train.py \
+  --config configs/cifar/cifar100_ConvNextT--ResMLP_MCSA-HKD.yaml \
+  --data-dir /path/to/cifar100 \
+  --teacher-pretrained /path/to/teachers/convnext_tiny_cifar100.pth
+```
+
+**ViT student: Mixer-B/16 → DeiT-T**
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python train.py \
+  --config configs/cifar/cifar100_Mixber--DeiT-t_MCSA-HKD.yaml \
+  --data-dir /path/to/cifar100 \
+  --teacher-pretrained /path/to/teachers/mixer_b16_224_cifar100.pth
+```
+
+Select another YAML file from `configs/cifar/` to train a different teacher-student combination, and supply its matching teacher checkpoint. Change `CUDA_VISIBLE_DEVICES` to select the GPU.
 
 ## Repository layout
 
@@ -77,10 +107,8 @@ configs/cifar/           MCSA-HKD CIFAR-100 training configurations
 custom_model/            Additional model definitions
 custom_forward/          Intermediate feature interfaces
 distillers/              Baseline implementations
-weights/                 Five cleaned student checkpoints and manifest
+weights/                 Five cleaned student checkpoints
 train.py                 Baseline training entry point
-check_weights.py         CPU checkpoint-loading checks
-weight_validation.json   Export validation results
 ```
 
 ## Acknowledgements
