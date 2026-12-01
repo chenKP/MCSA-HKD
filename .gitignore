@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+output/
+logs/
+data/
+teachers/
+*.log
+*.pth.tar
+.DS_Store

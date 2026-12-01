@@ -1,0 +1,58 @@
+dataset: cifar100
+num_classes: 100
+data_dir: data/cifar100
+teacher_pretrained: teachers/swin_tiny_patch4_window7_224_cifar100.pth
+student_is_cnn: true
+
+teacher: swin_tiny_patch4_window7_224
+model: resnet18
+distiller: mcsa_hkd
+experiment: SwinT-resnet18-MCSA-HKD
+
+batch_size: 128
+epochs: 300
+workers: 4
+seed: 42
+log_interval: 50
+
+opt: sgd
+lr: 0.05
+momentum: 0.9
+weight_decay: 5.0e-04
+opt_betas: null
+opt_eps: 1.0e-08
+sched: cosine
+min_lr: 1.0e-03
+warmup_epochs: 3
+warmup_lr: 1.0e-04
+decay_by_epoch: true
+decay_epochs: 100
+decay_rate: 0.1
+schedule: [150, 180, 210]
+
+reprob: 0.0
+aa: null
+color_jitter: 0.0
+drop: 0.0
+smoothing: 0.1
+remode: pixel
+model_ema: false
+model_ema_decay: 0.9998
+
+gt_loss_weight: 1.0
+kd_loss_weight: 1.0
+ofa_loss_weight: 1.0
+proto_loss_weight: 1.0
+cov_loss_weight: 1.0
+intra_loss_weight: 1.0
+inter_loss_weight: 1.0
+
+proto_momentum: 0.9  # Student sum/count EMA only; teacher uses cumulative means.
+
+# Mixup/CutMix affect classification only; feature losses and centers use unmixed inputs.
+mixup: 0.0
+cutmix: 0.0
+amp: false
+native_amp: false
+apex_amp: false
+

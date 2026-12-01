@@ -1,0 +1,4 @@
+-r requirements-inference.txt
+PyYAML
+tensorboard_logger
+six
