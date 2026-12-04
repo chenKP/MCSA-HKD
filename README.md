@@ -18,7 +18,7 @@ KD, DKD, DIST, OFA, BKD, FitNet, CRD, RKD, Correlation, and supervised training 
 
 ## Student checkpoints
 
-All checkpoints contain a **plain student `state_dict`**: model parameters and required buffers, including BatchNorm running statistics. Optimizer state, training arguments, epoch, metric, architecture metadata, and the unused non-EMA branch have been removed.
+All checkpoints contain a **plain student `state_dict`**: model parameters and required buffers.
 
 | Teacher | Student / timm model name | CIFAR-100 Top-1 (%) | Weights |
 |---|---|---:|---|
